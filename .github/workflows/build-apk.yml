@@ -1,0 +1,40 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "TemporizadorStudio-Android.zip"
+      - ".github/workflows/build-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Extract project
+        run: |
+          unzip -q TemporizadorStudio-Android.zip -d proyecto
+          find proyecto -maxdepth 4 -type f | head -80
+      - name: Build release APK
+        run: |
+          PROJECT_DIR="$(find proyecto -name settings.gradle -o -name settings.gradle.kts | head -1 | xargs dirname)"
+          test -n "$PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          gradle assembleRelease --no-daemon --stacktrace
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TemporizadorStudio-APK
+          path: proyecto/**/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
